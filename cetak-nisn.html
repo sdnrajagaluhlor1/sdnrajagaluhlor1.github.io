@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator &amp; Cetak Kartu Pelajar HD</title>
+    <meta name="robots" content="noindex">
+
+    <!-- Google Fonts: Montserrat & Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS untuk UI Panel Editor yang Modern & Responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Library CDN: QRCode.js dan html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        /* =========================================================
+           GAYA DASAR & UI APLIKASI
+           ========================================================= */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #eef2f5;
+            color: #1f2937;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* =========================================================
+           DESAIN KARTU PELAJAR (ASPEK RASIO CR80: 85.6mm x 53.98mm)
+           Dirender pada resolusi dasar 680px x 429px untuk preview HD
+           ========================================================= */
+        .card-preview-wrapper {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 12px 0;
+        }
+
+        #id-card {
+            --h1: #003e44; --h2: #005f66; --h3: #00747d;
+            --o1: rgba(0, 40, 45, 0.65); --o2: rgba(0, 95, 102, 0.15);
+            --o3: rgba(0, 130, 138, 0.28); --o4: rgba(0, 55, 60, 0.6);
+            --title: #e6ff00; --name: #004d54; --r1: #c81035; --r2: #dc143c;
+            width: 680px;
+            height: 429px;
+            min-width: 680px;
+            min-height: 429px;
+            background-color: #f9f9f6;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 40px -12px rgba(0, 45, 50, 0.28), 0 4px 12px rgba(0, 0, 0, 0.08);
+            font-family: 'Poppins', sans-serif;
+            transform-origin: center center;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Bagian Header: Teal gelap dengan aksen pola geometris diagonal */
+        .card-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 174px;
+            background: linear-gradient(135deg, var(--h1) 0%, var(--h2) 48%, var(--h3) 100%);
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        /* Lapisan Pola Diagonal Geometris */
+        .card-header::before {
+            content: '';
+            position: absolute;
+            top: -80px;
+            left: -40px;
+            width: 380px;
+            height: 360px;
+            background: linear-gradient(145deg, var(--o1) 0%, var(--o2) 100%);
+            transform: rotate(32deg);
+            z-index: 1;
+        }
+
+        .card-header::after {
+            content: '';
+            position: absolute;
+            top: -40px;
+            right: -60px;
+            width: 320px;
+            height: 340px;
+            background: linear-gradient(135deg, var(--o3) 0%, var(--o4) 100%);
+            transform: rotate(28deg);
+            z-index: 1;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            padding: 20px 26px 0 180px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-end;
+            gap: 16px;
+        }
+
+        .header-text {
+            text-align: right;
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .card-title {
+            color: var(--title);
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            line-height: 1.05;
+            margin: 0 0 4px 0;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-school-name {
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            line-height: 1.15;
+            text-transform: uppercase;
+            margin: 0 0 4px 0;
+        }
+
+        .header-school-address {
+            color: rgba(255, 255, 255, 0.92);
+            font-size: 9.5px;
+            font-weight: 500;
+            line-height: 1.3;
+            margin: 0;
+        }
+
+        /* Garis Pemisah Vertikal Putih */
+        .header-divider {
+            width: 1.8px;
+            height: 76px;
+            background-color: rgba(255, 255, 255, 0.85);
+            flex-shrink: 0;
+            margin-top: 4px;
+            border-radius: 2px;
+        }
+
+        /* Logo Sekolah (Kanan Atas) */
+        .school-logo-box {
+            width: 80px;
+            height: 80px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+
+        .school-logo-box img,
+        .school-logo-box svg {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Pita Nomor Induk / NIS Merah Crimson */
+        .nis-ribbon {
+            position: absolute;
+            top: 136px;
+            right: 0;
+            width: 230px;
+            height: 38px;
+            padding: 0 14px;
+            background: linear-gradient(90deg, var(--r1) 0%, var(--r2) 100%);
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            line-height: 1;
+            white-space: nowrap;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 6;
+            box-shadow: -2px 2px 6px rgba(0, 0, 0, 0.16);
+            overflow: hidden;
+        }
+
+        /* Bingkai Foto Pelajar (Kiri, memotong header & body) */
+        .student-photo-frame {
+            position: absolute;
+            top: 66px;
+            left: 38px;
+            width: 124px;
+            height: 162px;
+            background-color: #ff0000;
+            border: 5px solid #ffffff;
+            background-clip: padding-box;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
+            overflow: hidden;
+            z-index: 5;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .student-photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+        }
+
+        /* Bagian Body (Bawah) */
+        .card-body {
+            position: absolute;
+            top: 174px;
+            left: 0;
+            width: 100%;
+            height: 255px;
+            background-color: #f9f9f6;
+            padding: 26px 28px 26px 38px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 2;
+        }
+
+        /* Data Siswa (Kiri Bawah) */
+        .student-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            width: 410px;
+            padding-top: 32px;
+        }
+
+        .student-name {
+            color: var(--name);
+            font-size: 26px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            line-height: 1.15;
+            margin: 0 0 8px 0;
+            word-break: break-word;
+        }
+
+        .student-nis-text {
+            color: #222222;
+            font-size: 21px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            line-height: 1.25;
+            margin: 0 0 4px 0;
+        }
+
+        .student-ttl {
+            color: #222222;
+            font-size: 17px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            line-height: 1.3;
+            margin: 0;
+        }
+
+        /* QR Code (Kanan Bawah) */
+        .right-section {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            width: 210px;
+        }
+
+        .qr-container {
+            width: 168px;
+            height: 168px;
+            background: #ffffff;
+            padding: 8px;
+            border-radius: 10px;
+            border: 1.5px solid #e5e7eb;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-container img,
+        .qr-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+        }
+
+        /* Notifikasi Toast */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 100;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* =========================================================
+           PENGATURAN CETAK - ukuran @page diatur lewat JavaScript
+           ========================================================= */
+        #print-area { display: none; }
+
+        @media print {
+            html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                min-height: 0 !important;
+                display: block !important;
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body > *:not(#print-area) { display: none !important; }
+            #print-area { display: block !important; }
+
+            .sheet-a4 {
+                width: 210mm;
+                height: 296mm;
+                overflow: hidden;
+                display: grid;
+                grid-template-columns: repeat(2, 85.6mm);
+                grid-auto-rows: 53.98mm;
+                gap: 3mm;
+                justify-content: center;
+                align-content: start;
+                padding-top: 7mm;
+                break-after: page;
+            }
+            .sheet-a4 img {
+                display: block;
+                width: 85.6mm;
+                height: 53.98mm;
+                outline: 0.2mm solid #b0b0b0; /* garis potong */
+            }
+            .page-cr80 {
+                display: block;
+                width: 85.6mm;
+                height: 53.9mm;
+                overflow: hidden;
+                break-after: page;
+            }
+            .sheet-a4:last-child, .page-cr80:last-child { break-after: auto; }
+        }
+
+        .nav-btn { padding: 10px 16px; font-size: 14px; font-weight: 600; color: #ccfbf1; border-bottom: 3px solid transparent; white-space: nowrap; }
+        .nav-btn:hover { color: #ffffff; }
+        .nav-btn[aria-current="page"] { color: #e6ff00; border-bottom-color: #e6ff00; }
+        .nav-btn:disabled { opacity: .4; cursor: not-allowed; }
+        body[data-page="beranda"] [data-view]:not([data-view~="beranda"]),
+        body[data-page="cetak"] [data-view]:not([data-view~="cetak"]),
+        body[data-page="siswa"] [data-view]:not([data-view~="siswa"]),
+        body[data-page="pengaturan"] [data-view]:not([data-view~="pengaturan"]) { display: none !important; }
+        @media (min-width: 1024px) {
+            body[data-page="pengaturan"] #panel-form { grid-column: 3 / span 8; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col" data-page="beranda">
+
+    <!-- Header Aplikasi (Disembunyikan saat Print) -->
+    <header class="no-print bg-[#004d54] text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Generator Kartu Pelajar HD</h1>
+                <p class="text-xs sm:text-sm text-teal-100">Ukuran Standar CR80 (85.6mm &times; 54mm) &bull; Siap Cetak &amp; Download PNG</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#e6ff00] text-[#003e44]">
+                    Live Preview Aktif
+                </span>
+            </div>
+        </div>
+        <nav aria-label="Menu utama" class="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 flex overflow-x-auto">
+            <button type="button" class="nav-btn" data-go="beranda">Beranda</button>
+            <button type="button" class="nav-btn" data-go="siswa">Data Siswa</button>
+            <button type="button" class="nav-btn" data-go="cetak">Cetak Kartu</button>
+            <button type="button" class="nav-btn" data-go="pengaturan">Pengaturan</button>
+        </nav>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <section data-view="beranda" class="no-print max-w-3xl mx-auto space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 text-center space-y-3">
+                <h2 class="text-2xl font-bold text-[#004d54]">Selamat Datang</h2>
+                <p class="text-sm text-gray-600">Buat dan cetak kartu pelajar satu per satu atau sekaligus dari Google Sheets.</p>
+                <p id="home-status" class="text-sm font-semibold text-teal-800">Data Sheet belum dimuat.</p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button type="button" data-go="cetak" class="px-6 py-3 rounded-xl bg-[#dc143c] hover:bg-[#b81031] text-white text-sm font-semibold">Cetak Kartu</button>
+                    <button type="button" data-go="pengaturan" class="px-6 py-3 rounded-xl bg-[#005f66] hover:bg-[#00484e] text-white text-sm font-semibold">Pengaturan</button>
+                </div>
+            </div>
+            <ol class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 pl-10 list-decimal text-sm text-gray-700 space-y-2">
+                <li>Buka <strong>Pengaturan</strong>, isi Kunci Akses, lalu klik <strong>Muat Data dari Sheet</strong>.</li>
+                <li>Buka <strong>Cetak Kartu</strong> dan pilih kelas atau siswa.</li>
+                <li>Klik <strong>Cetak Satu Kelas</strong>, atau cetak satu kartu dari pratinjau.</li>
+            </ol>
+        </section>
+        <section data-view="siswa" class="no-print bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg font-bold text-[#004d54]">Data Siswa</h2>
+                <div class="flex gap-2">
+                    <button type="button" id="btn-reload" class="px-4 py-2 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 disabled:opacity-40">Muat Ulang</button>
+                    <button type="button" id="btn-add" class="px-4 py-2 rounded-lg bg-[#005f66] text-white text-sm font-semibold disabled:opacity-40">Tambah Siswa</button>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="search" id="data-search" placeholder="Cari nama atau NISN" aria-label="Cari data siswa" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none">
+                <select id="data-class" aria-label="Saring kelas data siswa" class="px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white"><option value="">Semua kelas</option></select>
+            </div>
+            <p id="data-status" class="text-xs text-gray-600" role="status"></p>
+            <div class="overflow-x-auto border border-gray-200 rounded-lg">
+                <table class="w-full text-sm text-left whitespace-nowrap">
+                    <thead class="bg-teal-50 text-teal-900 text-xs uppercase">
+                        <tr><th class="px-3 py-2">NISN</th><th class="px-3 py-2">Nama</th><th class="px-3 py-2">Kelas</th><th class="px-3 py-2">Tempat, Tgl Lahir</th><th class="px-3 py-2">Aksi</th></tr>
+                    </thead>
+                    <tbody id="data-rows" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+        </section>
+        <dialog id="edit-dialog" class="no-print rounded-2xl p-5 w-full max-w-md shadow-2xl">
+            <form id="edit-form" class="space-y-3">
+                <h3 id="edit-title" class="text-base font-bold text-[#004d54]">Ubah Data Siswa</h3>
+                <div><label for="f-nisn" class="block text-xs font-medium text-gray-700 mb-1">NISN</label>
+                    <input type="text" id="f-nisn" maxlength="300" required inputmode="numeric" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none"></div>
+                <div><label for="f-nama" class="block text-xs font-medium text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="f-nama" maxlength="300" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none"></div>
+                <div><label for="f-kelas" class="block text-xs font-medium text-gray-700 mb-1">Kelas</label>
+                    <input type="text" id="f-kelas" maxlength="300"  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none"></div>
+                <div><label for="f-tempat" class="block text-xs font-medium text-gray-700 mb-1">Tempat Lahir</label>
+                    <input type="text" id="f-tempat" maxlength="300"  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none"></div>
+                <div><label for="f-tanggal" class="block text-xs font-medium text-gray-700 mb-1">Tanggal Lahir</label>
+                    <input type="text" id="f-tanggal" maxlength="300" placeholder="9 JULI 2009" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none"></div>
+                <div><label for="f-foto" class="block text-xs font-medium text-gray-700 mb-1">Tautan Foto Drive (file di Folder Foto, boleh kosong)</label>
+                    <input type="text" id="f-foto" maxlength="300"  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none"></div>
+                <p id="edit-error" class="text-xs text-red-600" role="alert"></p>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="btn-edit-cancel" class="px-4 py-2 rounded-lg bg-gray-100 text-sm font-semibold text-gray-700">Batal</button>
+                    <button type="submit" id="btn-edit-save" class="px-4 py-2 rounded-lg bg-[#005f66] text-white text-sm font-semibold disabled:opacity-40">Simpan ke Sheet</button>
+                </div>
+            </form>
+        </dialog>
+        <div data-view="cetak pengaturan" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- PANEL KIRI: FORM EDITOR (Disembunyikan saat Print) -->
+            <section id="panel-form" data-view="pengaturan" class="no-print lg:col-span-5 bg-white rounded-2xl shadow-sm border border-gray-200 p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
+                    <h2 class="text-lg font-bold text-[#004d54]" id="panel-title">Panel Edit Data</h2>
+                    <button type="button" id="btn-reset" class="text-xs font-medium text-gray-500 hover:text-red-600 transition">
+                        Kosongkan
+                    </button>
+                </div>
+
+
+                <div data-view="pengaturan" class="mb-5 p-4 rounded-xl border border-teal-200 bg-teal-50/60 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700">Sambungan Google Sheets</h3>
+                    <div>
+                        <label for="input-api" class="block text-xs font-medium text-gray-700 mb-1">URL Aplikasi Web (Apps Script)</label>
+                        <input type="url" id="input-api" value="https://script.google.com/macros/s/AKfycbyrAOpX6JNkid1YdAgRz0IBLafbzgiWZENDddATaX9REGIGC5bo7z3w1UQJPKjke0LJ/exec" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none">
+                    </div>
+                    <div>
+                        <label for="input-key" class="block text-xs font-medium text-gray-700 mb-1">Kunci Akses (dari tab Pengaturan)</label>
+                        <input type="password" id="input-key" autocomplete="off" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none">
+                    </div>
+                    <label class="flex items-center gap-2 text-xs text-gray-600">
+                        <input type="checkbox" id="chk-remember"> Ingat di perangkat ini (jangan dicentang di komputer umum)
+                    </label>
+                    <div class="flex gap-2">
+                        <button type="button" id="btn-connect" class="flex-1 px-4 py-2 rounded-lg bg-[#005f66] hover:bg-[#00484e] text-white text-sm font-semibold disabled:opacity-50">Muat Data dari Sheet</button>
+                        <button type="button" id="btn-forget" class="px-3 py-2 rounded-lg bg-white border border-gray-300 text-xs text-gray-600">Lupakan</button>
+                    </div>
+                    <p id="connect-status" class="text-xs text-gray-600" role="status">Belum tersambung. Mode isi manual tetap bisa dipakai.</p>
+                </div>
+
+                <form id="card-form" class="space-y-4" onsubmit="return false">
+                    <!-- Grup: Data Sekolah -->
+                    <div data-view="pengaturan" class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700">Identitas Sekolah</h3>
+
+                        <div>
+                            <label for="input-school-name" class="block text-xs font-medium text-gray-700 mb-1">Nama Sekolah</label>
+                            <input type="text" id="input-school-name" value="" placeholder="Nama sekolah"
+                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] focus:border-[#005f66] outline-none">
+                        </div>
+
+                        <div>
+                            <label for="input-school-address" class="block text-xs font-medium text-gray-700 mb-1">Alamat Sekolah</label>
+                            <textarea id="input-school-address" rows="2"
+                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] focus:border-[#005f66] outline-none resize-none" placeholder="Alamat sekolah"></textarea>
+                        </div>
+                    </div>
+
+                    
+
+                    <p data-view="pengaturan" class="text-xs text-gray-500">Saat data dimuat, nama, alamat, dan logo mengikuti tab Pengaturan di Sheet.</p>
+
+                    <!-- Grup: Data Siswa -->
+                    <div hidden class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700">Data Siswa</h3>
+
+                        <div>
+                            <label for="input-student-name" class="block text-xs font-medium text-gray-700 mb-1">Nama Lengkap Siswa</label>
+                            <input type="text" id="input-student-name" value="" placeholder="Nama lengkap siswa"
+                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] focus:border-[#005f66] outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="input-nis" class="block text-xs font-medium text-gray-700 mb-1">Nomor NISN (Isi QR &amp; Barcode)</label>
+                                <input type="text" id="input-nis" value="" placeholder="Masukkan Nomor NISN"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] focus:border-[#005f66] outline-none">
+                            </div>
+                            <div>
+                                <label for="input-ttl" class="block text-xs font-medium text-gray-700 mb-1">Tempat, Tanggal Lahir</label>
+                                <input type="text" id="input-ttl" value="" placeholder="Tempat, tanggal lahir"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] focus:border-[#005f66] outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    
+
+                    <!-- Grup: Upload Foto & Logo -->
+                    <div class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700">Foto &amp; Logo</h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div hidden>
+                                <label for="upload-photo" class="block text-xs font-medium text-gray-700 mb-1">Upload Foto Siswa</label>
+                                <input type="file" id="upload-photo" accept="image/*"
+                                    class="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-800 hover:file:bg-teal-100 cursor-pointer">
+                            </div>
+                            <div data-view="pengaturan">
+                                <label for="upload-logo" class="block text-xs font-medium text-gray-700 mb-1">Upload Logo Sekolah</label>
+                                <input type="file" id="upload-logo" accept="image/*"
+                                    class="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-800 hover:file:bg-teal-100 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Pilihan Warna Latar Belakang Foto -->
+                        <div data-view="pengaturan">
+                            <span class="block text-xs font-medium text-gray-700 mb-1.5">Warna Latar Belakang Foto</span>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" data-bg="#ff0000" class="bg-option-btn px-3 py-1.5 rounded-lg text-xs font-semibold border-2 border-[#005f66] bg-red-600 text-white shadow-sm">
+                                    Merah
+                                </button>
+                                <button type="button" data-bg="#0b5394" class="bg-option-btn px-3 py-1.5 rounded-lg text-xs font-semibold border-2 border-transparent bg-blue-700 text-white shadow-sm">
+                                    Biru
+                                </button>
+                                <button type="button" data-bg="transparent" class="bg-option-btn px-3 py-1.5 rounded-lg text-xs font-semibold border-2 border-transparent bg-gray-100 text-gray-700 shadow-sm">
+                                    Transparan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <section data-view="cetak" class="no-print lg:col-span-5 min-w-0 w-full bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-base sm:text-lg font-bold text-[#004d54]">Cetak Banyak Kartu</h2>
+                        <span id="selected-count" class="text-xs font-semibold text-teal-800">0 dipilih</span>
+                    </div>
+                    <div>
+                        <label for="filter-class" class="block text-xs font-medium text-gray-700 mb-1">Pilih kelas</label>
+                        <input hidden type="search" id="input-search" placeholder="Cari nama atau NISN" aria-label="Cari siswa" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none">
+                        <select id="filter-class" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white">
+                            <option value="">-- Pilih kelas --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="preview-select" class="block text-xs font-medium text-gray-700 mb-1">Pilih siswa untuk pratinjau</label>
+                        <select id="preview-select" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#005f66] outline-none bg-white">
+                            <option value="">Muat data dari Sheet dulu</option>
+                        </select>
+                    </div>
+                    <label hidden>
+                        <input type="checkbox" id="chk-all"> Pilih semua yang tampil
+                    </label>
+                    <div hidden id="student-list" class="max-h-64 overflow-auto border border-gray-200 rounded-lg divide-y divide-gray-100 text-sm">
+                        <p class="p-3 text-xs text-gray-500">Muat data dari Sheet untuk melihat daftar siswa.</p>
+                    </div>
+                    <div>
+                        <label for="upload-photos" class="block text-xs font-medium text-gray-700 mb-1">Pilihan: foto dari komputer (banyak file sekaligus, nama file = NISN, contoh 0012345678.jpg)</label>
+                        <input type="file" id="upload-photos" accept="image/*" multiple class="w-full text-xs text-gray-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-batch="a4" class="batch-btn col-span-2 px-3 py-3 rounded-xl bg-[#005f66] text-white text-sm font-semibold disabled:opacity-40" disabled>Cetak Satu Kelas (A4)</button>
+                        <button type="button" data-batch="cr80" class="batch-btn px-3 py-2.5 rounded-xl bg-[#004d54] text-white text-sm font-semibold disabled:opacity-40" disabled>Cetak CR80</button>
+                        <button type="button" data-batch="zip" class="batch-btn px-3 py-2.5 rounded-xl bg-[#dc143c] text-white text-sm font-semibold disabled:opacity-40" disabled>Download ZIP</button>
+                    </div>
+                    <div id="progress-box" class="hidden space-y-1">
+                        <progress id="progress-bar" class="w-full" value="0" max="1"></progress>
+                        <div class="flex items-center justify-between text-xs text-gray-600">
+                            <span id="progress-text" role="status"></span>
+                            <button type="button" id="btn-cancel" class="font-semibold text-red-600">Batalkan</button>
+                        </div>
+                    </div>
+                    <div id="batch-report" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 max-h-32 overflow-auto"></div>
+                </section>
+
+            <!-- PANEL KANAN: PREVIEW KARTU HD & TOMBOL AKSI -->
+            <section data-view="cetak" class="print-only-container order-first lg:order-none min-w-0 w-full lg:col-span-7 flex flex-col items-center gap-5">
+                <div class="no-print w-full bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-base sm:text-lg font-bold text-[#004d54]">Preview Kartu HD</h2>
+                        <span class="text-xs text-gray-500">CR80 (85.6mm &times; 53.98mm)</span>
+                    </div>
+
+                    <!-- Wadah Skala Responsif untuk Kartu -->
+                    <div id="preview-scale-box" class="card-preview-wrapper">
+                        <!-- ELEMEN UTAMA KARTU PELAJAR -->
+                        <div id="id-card">
+                            <!-- Bagian Header -->
+                            <div class="card-header">
+                                <div class="header-content">
+                                    <div class="header-text">
+                                        <div class="card-title">KARTU PELAJAR</div>
+                                        <div id="preview-header-school" class="header-school-name"></div>
+                                        <div id="preview-header-address" class="header-school-address"></div>
+                                    </div>
+                                    <div class="header-divider"></div>
+                                    <div id="preview-logo-container" class="school-logo-box">
+                                        <!-- Default SVG Logo Perisai Pendidikan (Tut Wuri Handayani style) -->
+                                        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Sekolah">
+                                            <polygon points="60,6 108,34 108,86 60,114 12,86 12,34" fill="#2185c5" stroke="#0c4a6e" stroke-width="4"/>
+                                            <polygon points="60,16 98,39 98,81 60,104 22,81 22,39" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                                            <circle cx="60" cy="60" r="30" fill="#ffffff"/>
+                                            <path d="M60 36 L68 58 L60 66 L52 58 Z" fill="#f59e0b"/>
+                                            <path d="M40 62 Q50 56 60 68 Q70 56 80 62 Q74 78 60 82 Q46 78 40 62 Z" fill="#0284c7"/>
+                                            <path d="M42 74 Q60 68 78 74 L74 82 Q60 76 46 82 Z" fill="#0c4a6e"/>
+                                            <text x="60" y="29" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="Poppins, sans-serif">TUT WURI</text>
+                                            <text x="60" y="96" text-anchor="middle" fill="#0c4a6e" font-size="6.8" font-weight="800" font-family="Poppins, sans-serif">HANDAYANI</text>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pita Merah Nomor Induk / NIS -->
+                            <div id="preview-ribbon-nis" class="nis-ribbon"></div>
+
+                            <!-- Bingkai Foto Pelajar -->
+                            <div id="photo-frame" class="student-photo-frame">
+                                <!-- Default SVG Placeholder Foto Formal -->
+                                <img id="preview-photo" data-default="1" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 300'><rect width='240' height='300' fill='transparent'/><circle cx='120' cy='105' r='48' fill='%23f1c27d'/><path d='M72 95 Q120 42 168 95 Q162 60 120 55 Q78 60 72 95 Z' fill='%231f2937'/><path d='M48 300 Q54 205 120 198 Q186 205 192 300 Z' fill='%23e2e8f0'/><path d='M100 198 L120 228 L140 198 Z' fill='%23cbd5e1'/></svg>" alt="Foto Pelajar">
+                            </div>
+
+                            <!-- Bagian Body -->
+                            <div class="card-body">
+                                <!-- Data Siswa (Kiri Bawah) -->
+                                <div class="student-info">
+                                    <div id="preview-student-name" class="student-name"></div>
+                                    <div id="preview-student-nis" class="student-nis-text"></div>
+                                    <div id="preview-student-ttl" class="student-ttl"></div>
+                                </div>
+
+                                <!-- QR Code (Kanan Bawah) -->
+                                <div class="right-section">
+                                    <div class="qr-container">
+                                        <div id="qrcode"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- AKHIR ELEMEN KARTU PELAJAR -->
+                    </div>
+
+                    <fieldset id="theme-box" class="mt-4 border-t border-gray-100 pt-3">
+                        <legend class="text-xs font-bold uppercase tracking-wider text-teal-700">Warna Desain Kartu</legend>
+                        <div id="theme-list" class="flex flex-wrap gap-2 mt-2"></div>
+                        <div class="flex flex-wrap items-center gap-4 mt-3 text-xs text-gray-700">
+                            <span class="font-semibold">Warna sendiri:</span>
+                            <label class="flex items-center gap-2">Atas <input type="color" id="color-main" value="#005f66" class="w-10 h-8 cursor-pointer"></label>
+                            <label class="flex items-center gap-2">Pita NISN <input type="color" id="color-accent" value="#dc143c" class="w-10 h-8 cursor-pointer"></label>
+                        </div>
+                    </fieldset>
+
+                    <!-- Tombol Aksi: Cetak & Download HD -->
+                    <div class="no-print mt-5 flex flex-col sm:flex-row gap-3 justify-center">
+                        <button type="button" id="btn-print"
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#005f66] hover:bg-[#00484e] text-white font-semibold text-sm shadow-md transition active:scale-[0.98]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+                            </svg>
+                            Cetak Kartu (Print)
+                        </button>
+
+                        <button type="button" id="btn-download"
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#dc143c] hover:bg-[#b81031] text-white font-semibold text-sm shadow-md transition active:scale-[0.98]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                            </svg>
+                            Download PNG (HD)
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <div id="print-area" aria-hidden="true"></div>
+
+    <!-- Notifikasi Toast -->
+    <div id="toast" class="no-print bg-gray-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+        <span id="toast-message">Berhasil!</span>
+    </div>
+
+    <!-- Modal Fallback Pratinjau Gambar HD (Jika download otomatis diblokir browser/sandbox) -->
+    <div id="download-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-[#004d54]">Hasil Gambar HD Siap Disimpan</h3>
+                    <p class="text-xs text-gray-500">Klik tombol di bawah, atau klik kanan gambar &rarr; <strong>Simpan Gambar Sebagai...</strong></p>
+                </div>
+                <button type="button" id="btn-close-modal" class="text-gray-400 hover:text-gray-700 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="bg-gray-100 rounded-xl p-3 flex items-center justify-center overflow-auto max-h-[60vh]">
+                <img id="modal-preview-img" src="" alt="Pratinjau Kartu Pelajar HD" class="max-w-full h-auto rounded-lg shadow-md">
+            </div>
+            <div class="flex flex-col sm:flex-row justify-end gap-2 pt-2">
+                <a id="modal-download-link" href="#" download="kartu-pelajar-hd.png"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#dc143c] hover:bg-[#b81031] text-white font-semibold text-sm shadow transition">
+                    Simpan Gambar HD
+                </a>
+                <button type="button" id="btn-close-modal-2"
+                    class="px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        const $ = (id) => document.getElementById(id);
+        const STORE = 'kartuPelajar.sambungan';
+        const inputs = {
+            schoolName: $('input-school-name'),
+            schoolAddress: $('input-school-address'),
+            studentName: $('input-student-name'),
+            nis: $('input-nis'),
+            ttl: $('input-ttl')
+        };
+        const card = $('id-card');
+        const scaleBox = $('preview-scale-box');
+        const photo = $('preview-photo');
+        const photoFrame = $('photo-frame');
+        const logoContainer = $('preview-logo-container');
+        const rawDefaultPhoto = photo.getAttribute('src');
+        const defaultLogo = logoContainer.innerHTML;
+        const downloadModal = $('download-modal');
+
+        let defaultPhoto = rawDefaultPhoto;
+        let students = [];
+        const selected = new Set();
+        const localPhotos = new Map();   // NISN -> File
+        const drivePhotos = new Map();   // baris -> data URL
+        let connection = null;
+        let busy = false;
+        let cancelled = false;
+        let previewToken = 0;
+        let toastTimer;
+
+        /* ---------- Utilitas ---------- */
+        function toast(message) {
+            $('toast-message').textContent = message;
+            $('toast').classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => $('toast').classList.remove('show'), 4000);
+        }
+
+        const loadImage = (src) => new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Gambar tidak bisa dibaca (gunakan JPG atau PNG).'));
+            img.src = src;
+        });
+
+        const readFile = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('File gagal dibaca.'));
+            reader.readAsDataURL(file);
+        });
+
+        // html2canvas tidak mendukung object-fit, jadi gambar dipotong/disesuaikan lebih dulu.
+        async function fitImage(src, width, height, mode) {
+            const img = await loadImage(src);
+            const w = img.naturalWidth || width;
+            const h = img.naturalHeight || height;
+            const scale = (mode === 'cover' ? Math.max : Math.min)(width / w, height / h);
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const x = (width - w * scale) / 2;
+            const y = mode === 'cover' ? 0 : (height - h * scale) / 2;
+            canvas.getContext('2d').drawImage(img, x, y, w * scale, h * scale);
+            return canvas.toDataURL('image/png');
+        }
+
+        async function setImage(img, src) {
+            img.src = src;
+            if (img.decode) await img.decode().catch(() => {});
+        }
+
+        const setPhoto = async (src) => setImage(photo, src ? await fitImage(src, 456, 608, 'cover') : defaultPhoto);
+
+        async function setLogo(src) {
+            if (!src) { logoContainer.innerHTML = defaultLogo; return; }
+            const img = document.createElement('img');
+            img.alt = 'Logo Sekolah';
+            await setImage(img, await fitImage(src, 320, 320, 'contain'));
+            logoContainer.replaceChildren(img);
+        }
+
+        /* ---------- Isi kartu ---------- */
+        function shrink(element, base, min, maxLines, lineHeight) {
+            let size = base;
+            element.style.fontSize = size + 'px';
+            while (size > min && (element.offsetHeight > size * lineHeight * maxLines + 2 || element.scrollWidth > element.clientWidth + 1)) {
+                size -= 0.5;
+                element.style.fontSize = size + 'px';
+            }
+        }
+
+        function syncCard() {
+            const nis = inputs.nis.value.trim();
+            $('preview-header-school').textContent = inputs.schoolName.value.trim();
+            $('preview-header-address').textContent = inputs.schoolAddress.value.trim();
+            $('preview-ribbon-nis').textContent = nis;
+            $('preview-student-name').textContent = inputs.studentName.value.trim();
+            $('preview-student-nis').textContent = nis;
+            $('preview-student-ttl').textContent = inputs.ttl.value.trim();
+            shrink($('preview-header-school'), 18, 12, 2, 1.15);
+            shrink($('preview-header-address'), 9.5, 7.5, 3, 1.3);
+            shrink($('preview-student-name'), 26, 16, 2, 1.15);
+            shrink($('preview-student-ttl'), 17, 12, 1, 1.3);
+            updateQR();
+        }
+
+        function updateQR() {
+            const target = $('qrcode');
+            target.innerHTML = '';
+            if (!inputs.nis.value.trim()) return;
+            if (typeof QRCode === 'undefined') {
+                target.textContent = 'QR tidak tersedia';
+                return;
+            }
+            const temp = document.createElement('div');
+            new QRCode(temp, {
+                text: inputs.nis.value.trim(),
+                width: 456,
+                height: 456,
+                colorDark: '#111827',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            const img = document.createElement('img');
+            img.alt = 'Kode QR NISN';
+            img.src = temp.querySelector('canvas').toDataURL('image/png');
+            target.appendChild(img);
+        }
+
+        function adjustCardScale() {
+            const scale = Math.min(1, Math.max(220, scaleBox.clientWidth) / 680);
+            card.style.transformOrigin = 'top left';
+            card.style.transform = `scale(${scale})`;
+            scaleBox.style.height = `${429 * scale + 24}px`;
+            scaleBox.style.justifyContent = 'flex-start';
+            scaleBox.style.alignItems = 'flex-start';
+            card.style.marginLeft = `${Math.max(0, (scaleBox.clientWidth - 680 * scale) / 2)}px`;
+        }
+
+        /* ---------- Render ke gambar ---------- */
+        async function renderCard(scale) {
+            if (typeof html2canvas === 'undefined' || typeof QRCode === 'undefined') {
+                throw new Error('Library gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.');
+            }
+            if (document.fonts?.ready) await document.fonts.ready;
+            await Promise.all([...card.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : null));
+            // html2canvas mengukur posisi teks di dokumen asli; aturan img{display:block}
+            // dari Tailwind membuat teks bergeser, jadi dinetralkan selama proses render.
+            const metricsFix = document.createElement('style');
+            metricsFix.textContent = 'body > div > img { display: inline-block !important; }';
+            document.head.appendChild(metricsFix);
+            try {
+                return await html2canvas(card, {
+                scale,
+                useCORS: true,
+                backgroundColor: '#f9f9f6',
+                logging: false,
+                windowWidth: 1280,
+                onclone: (doc) => {
+                    const clone = doc.getElementById('id-card');
+                    Object.assign(clone.style, { transform: 'none', margin: '0', boxShadow: 'none', borderRadius: '0' });
+                    doc.getElementById('preview-scale-box').style.overflow = 'visible';
+                }
+                });
+            } finally {
+                metricsFix.remove();
+            }
+        }
+
+        const canvasToBlob = (canvas, type, quality) => new Promise((resolve, reject) => {
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal membuat gambar.')), type, quality);
+        });
+
+        const cleanName = (text) => String(text).normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+
+        function safeFilename() {
+            return `kartu-pelajar-${cleanName(inputs.nis.value.trim() || inputs.studentName.value.trim()) || 'pelajar'}.png`;
+        }
+
+        function saveBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+
+        /* ---------- Cetak ---------- */
+        let printUrls = [];
+        function clearPrint() {
+            printUrls.forEach(URL.revokeObjectURL);
+            printUrls = [];
+            $('print-area').replaceChildren();
+        }
+
+        async function printBlobs(blobs, mode) {
+            clearPrint();
+            const area = $('print-area');
+            const images = blobs.map(blob => {
+                const img = new Image();
+                img.src = URL.createObjectURL(blob);
+                printUrls.push(img.src);
+                return img;
+            });
+            if (mode === 'a4') {
+                for (let i = 0; i < images.length; i += 10) {
+                    const sheet = document.createElement('div');
+                    sheet.className = 'sheet-a4';
+                    sheet.append(...images.slice(i, i + 10));
+                    area.appendChild(sheet);
+                }
+            } else {
+                images.forEach(img => { img.className = 'page-cr80'; area.appendChild(img); });
+            }
+            $('page-style').textContent = `@page { size: ${mode === 'a4' ? 'A4 portrait' : '85.6mm 53.98mm'}; margin: 0; }`;
+            await Promise.all(images.map(img => img.decode().catch(() => {})));
+            window.print();
+        }
+
+        /* ---------- Google Sheets ---------- */
+        async function api(action, extra) {
+            let response;
+            try {
+                // text/plain agar tidak memicu preflight CORS yang tidak didukung Apps Script
+                response = await fetch(connection.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ aksi: action, kunci: connection.key, ...extra })
+                });
+            } catch (error) {
+                throw new Error('Tidak bisa menghubungi skrip. Cek internet, URL, dan pastikan akses deployment "Siapa saja".');
+            }
+            let data;
+            try { data = await response.json(); }
+            catch (error) { throw new Error('Balasan skrip tidak dikenali. Periksa URL (/exec) dan pengaturan deployment.'); }
+            if (!data.ok) throw new Error(data.pesan || 'Permintaan ditolak skrip.');
+            return data;
+        }
+
+        async function connect() {
+            if (busy) return;
+            const url = $('input-api').value.trim();
+            const key = $('input-key').value.trim();
+            const status = $('connect-status');
+            if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+                status.textContent = 'URL harus diawali https://script.google.com/ dan diakhiri /exec';
+                return;
+            }
+            if (!key) { status.textContent = 'Isi Kunci Akses.'; return; }
+            setBusy(true);
+            status.textContent = 'Memuat data...';
+            try {
+                connection = { url, key };
+                const data = await api('data');
+                students = data.siswa;
+                canEdit = data.versi >= 2;
+                selected.clear();
+                drivePhotos.clear();
+                if (data.sekolah.nama) inputs.schoolName.value = data.sekolah.nama;
+                if (data.sekolah.alamat) inputs.schoolAddress.value = data.sekolah.alamat;
+                await setLogo(data.sekolah.logo).catch(() => toast('Logo dari Sheet gagal dimuat.'));
+                fillClasses();
+                renderList();
+                try {
+                    if ($('chk-remember').checked) localStorage.setItem(STORE, JSON.stringify(connection));
+                    else localStorage.removeItem(STORE);
+                } catch (e) { /* penyimpanan diblokir */ }
+                const counts = {};
+                students.forEach(s => counts[s.nisn] = (counts[s.nisn] || 0) + 1);
+                const dupes = Object.keys(counts).filter(n => n && counts[n] > 1);
+                const empty = students.filter(s => !s.nisn).length;
+                status.textContent = `Tersambung: ${students.length} siswa.`
+                    + (dupes.length ? ` Perhatian, NISN ganda: ${dupes.slice(0, 5).join(', ')}.` : '')
+                    + (empty ? ` ${empty} siswa belum punya NISN.` : '');
+                $('home-status').textContent = `${students.length} siswa dimuat dari Sheet.`;
+                setBusy(false);
+                if (students.length) await showStudent(students[0]);
+                else syncCard();
+            } catch (error) {
+                status.textContent = error.message;
+                if (document.body.dataset.page === 'siswa') toast(error.message);
+            } finally {
+                setBusy(false);
+                if (document.body.dataset.page === 'siswa') renderTable();
+            }
+        }
+
+        /* ---------- Daftar siswa ---------- */
+        function fillClasses() {
+            const classes = [...new Set(students.map(s => s.kelas).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+            ['filter-class', 'data-class'].forEach(id => {
+                $(id).length = 1;
+                classes.forEach(k => $(id).add(new Option(k, k)));
+            });
+        }
+
+        function visibleStudents() {
+            const q = $('input-search').value.trim().toLowerCase();
+            const k = $('filter-class').value;
+            return students.filter(s => (!k || s.kelas === k) && (!q || `${s.nama} ${s.nisn}`.toLowerCase().includes(q)));
+        }
+
+        function renderList() {
+            const list = $('student-list');
+            list.replaceChildren();
+            const shown = visibleStudents();
+            // Cetak massal selalu berlaku untuk seluruh kelas yang dipilih.
+            selected.clear();
+            if ($('filter-class').value) shown.forEach(s => selected.add(s.baris));
+            shown.forEach(s => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 px-3 py-2 hover:bg-teal-50';
+                const box = document.createElement('input');
+                box.type = 'checkbox';
+                box.checked = selected.has(s.baris);
+                box.disabled = busy;
+                box.setAttribute('aria-label', `Pilih ${s.nama}`);
+                box.addEventListener('change', () => {
+                    box.checked ? selected.add(s.baris) : selected.delete(s.baris);
+                    updateCount();
+                });
+                const name = document.createElement('button');
+                name.type = 'button';
+                name.className = 'flex-1 text-left';
+                name.textContent = s.nama || '(tanpa nama)';
+                const info = document.createElement('span');
+                info.className = 'block text-xs text-gray-500';
+                info.textContent = [s.nisn || 'tanpa NISN', s.kelas].filter(Boolean).join(' • ');
+                name.appendChild(info);
+                name.addEventListener('click', () => { if (!busy) showStudent(s); });
+                row.append(box, name);
+                list.appendChild(row);
+            });
+            if (!shown.length) list.textContent = students.length ? 'Tidak ada siswa yang cocok.' : 'Belum ada data siswa.';
+            fillPreviewSelect(shown);
+            updateCount();
+        }
+
+        let previewRow = null;   // nomor baris siswa yang sedang tampil di kartu
+        function fillPreviewSelect(shown) {
+            const select = $('preview-select');
+            const first = !students.length ? 'Muat data dari Sheet dulu' : shown.length ? '-- Pilih siswa --' : 'Tidak ada siswa yang cocok';
+            select.replaceChildren(new Option(first, ''));
+            shown.forEach(s => select.add(new Option([s.nama || '(tanpa nama)', s.kelas, s.nisn].filter(Boolean).join(' • '), s.baris)));
+            select.value = shown.some(s => s.baris === previewRow) ? previewRow : '';
+        }
+
+        function updateCount() {
+            const shown = visibleStudents();
+            const n = shown.filter(s => selected.has(s.baris)).length;
+            $('chk-all').checked = shown.length > 0 && n === shown.length;
+            $('chk-all').indeterminate = n > 0 && n < shown.length;
+            $('selected-count').textContent = $('filter-class').value ? `${selected.size} siswa` : '';
+            document.querySelectorAll('.batch-btn').forEach(b => b.disabled = busy || !selected.size);
+        }
+
+        function setBusy(value) {
+            busy = value;
+            $('theme-box').disabled = value;
+            document.querySelectorAll('[data-go]').forEach(b => b.disabled = value);
+            ['btn-connect', 'btn-forget', 'btn-print', 'btn-download', 'btn-reset', 'chk-all', 'input-search', 'filter-class', 'upload-photos', 'upload-photo', 'preview-select']
+                .forEach(id => $(id).disabled = value);
+            Object.values(inputs).forEach(i => i.disabled = value);
+            document.querySelectorAll('#student-list input, #data-rows button').forEach(i => i.disabled = value);
+            $('btn-add').disabled = value || !canEdit;
+            $('btn-reload').disabled = value;
+            updateCount();
+        }
+
+        // Mengembalikan peringatan (string) bila foto tidak tersedia, atau '' bila berhasil.
+        async function showStudent(student) {
+            const token = ++previewToken;
+            previewRow = student.baris;
+            $('preview-select').value = student.baris;
+            inputs.studentName.value = student.nama;
+            inputs.nis.value = student.nisn;
+            inputs.ttl.value = student.ttl;
+            syncCard();
+            await setPhoto('');
+            let source = '';
+            let warning = '';
+            try {
+                const file = localPhotos.get(student.nisn.toLowerCase());
+                if (file) {
+                    source = await readFile(file);
+                } else if (student.adaFoto && connection) {
+                    if (!drivePhotos.has(student.baris)) {
+                        const data = await api('foto', { baris: student.baris, nisn: student.nisn });
+                        drivePhotos.set(student.baris, data.foto);
+                    }
+                    source = drivePhotos.get(student.baris);
+                }
+                if (token !== previewToken) return '';
+                if (source) await setPhoto(source);
+                else warning = 'foto belum ada';
+            } catch (error) {
+                warning = error.message;
+            }
+            return warning;
+        }
+
+        /* ---------- Proses massal ---------- */
+        async function runBatch(mode) {
+            if (busy || !selected.size) return;
+            const queue = students.filter(s => selected.has(s.baris));
+            if (mode === 'zip' && typeof JSZip === 'undefined') { toast('Library ZIP gagal dimuat.'); return; }
+            cancelled = false;
+            setBusy(true);
+            clearPrint();
+            const report = [];
+            const blobs = [];
+            const names = new Set();
+            const zip = mode === 'zip' ? new JSZip() : null;
+            $('progress-box').classList.remove('hidden');
+            $('batch-report').classList.add('hidden');
+            $('progress-bar').max = queue.length;
+            try {
+                for (let i = 0; i < queue.length && !cancelled; i++) {
+                    const s = queue[i];
+                    $('progress-text').textContent = `Membuat kartu ${i + 1} dari ${queue.length}: ${s.nama}`;
+                    const warning = await showStudent(s);
+                    if (warning) report.push(`${s.nama} (${s.nisn || 'tanpa NISN'}): ${warning}`);
+                    const canvas = await renderCard(mode === 'zip' ? 3 : 2);
+                    if (zip) {
+                        let name = cleanName(`${s.kelas}_${s.nisn}_${s.nama}`) || `baris-${s.baris}`;
+                        if (names.has(name)) name += `-${s.baris}`;
+                        names.add(name);
+                        zip.file(`${name}.png`, await canvasToBlob(canvas, 'image/png'));
+                    } else {
+                        blobs.push(await canvasToBlob(canvas, 'image/jpeg', 0.95));
+                    }
+                    canvas.width = canvas.height = 0; // lepaskan memori
+                    $('progress-bar').value = i + 1;
+                }
+                if (cancelled) { toast('Proses dibatalkan.'); return; }
+                if (report.length) {
+                    $('batch-report').textContent = `Perlu dicek (${report.length}): ${report.join('; ')}`;
+                    $('batch-report').classList.remove('hidden');
+                }
+                if (zip) {
+                    $('progress-text').textContent = 'Menyusun file ZIP...';
+                    saveBlob(await zip.generateAsync({ type: 'blob' }), 'kartu-pelajar.zip');
+                    toast(`${queue.length} kartu disimpan ke kartu-pelajar.zip`);
+                } else if (!report.length || confirm(`${report.length} kartu memakai foto kosong. Tetap cetak?`)) {
+                    await printBlobs(blobs, mode);
+                }
+            } catch (error) {
+                console.error(error);
+                toast(error.message || 'Proses gagal.');
+            } finally {
+                $('progress-box').classList.add('hidden');
+                setBusy(false);
+            }
+        }
+
+        /* ---------- Satu kartu ---------- */
+        async function single(action) {
+            if (busy) return;
+            setBusy(true);
+            try {
+                const canvas = await renderCard(4);
+                const blob = await canvasToBlob(canvas, 'image/png');
+                if (action === 'print') {
+                    await printBlobs([blob], 'cr80');
+                } else {
+                    const dataUrl = canvas.toDataURL('image/png');
+                    saveBlob(blob, safeFilename());
+                    // Cadangan bila browser memblokir unduhan otomatis
+                    $('modal-preview-img').src = dataUrl;
+                    $('modal-download-link').href = dataUrl;
+                    $('modal-download-link').download = safeFilename();
+                    downloadModal.classList.replace('hidden', 'flex');
+                }
+            } catch (error) {
+                console.error(error);
+                toast(error.message || 'Gagal membuat kartu.');
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        /* ---------- Data Siswa ---------- */
+        let editing = null;   // salinan baris yang sedang diubah; null = tambah baru
+        let canEdit = false;  // skrip versi 2 ke atas
+        const FIELDS = ['nisn', 'nama', 'kelas', 'tempat', 'tanggal', 'foto'];
+
+        function renderTable() {
+            const body = $('data-rows');
+            const q = $('data-search').value.trim().toLowerCase();
+            const k = $('data-class').value;
+            const shown = students.filter(s => (!k || s.kelas === k) && (!q || `${s.nama} ${s.nisn}`.toLowerCase().includes(q)));
+            body.replaceChildren();
+            shown.forEach(s => {
+                const tr = document.createElement('tr');
+                [s.nisn, s.nama, s.kelas, s.ttl].forEach(value => {
+                    const td = document.createElement('td');
+                    td.className = 'px-3 py-2';
+                    td.textContent = value;
+                    tr.appendChild(td);
+                });
+                const actions = document.createElement('td');
+                actions.className = 'px-3 py-2';
+                [['Ubah', 'text-teal-700', () => openEditor(s)], ['Hapus', 'text-red-600', () => removeStudent(s)]].forEach(([label, color, run]) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = `mr-3 font-semibold ${color} disabled:opacity-40`;
+                    b.textContent = label;
+                    b.disabled = busy || !canEdit;
+                    b.addEventListener('click', run);
+                    actions.appendChild(b);
+                });
+                tr.appendChild(actions);
+                body.appendChild(tr);
+            });
+            $('btn-add').disabled = busy || !canEdit;
+            $('btn-reload').disabled = busy;
+            $('data-status').textContent = !connection || !students.length && !canEdit
+                ? 'Belum tersambung. Buka Pengaturan, lalu Muat Data dari Sheet.'
+                : !canEdit ? 'Untuk mengubah data, perbarui Code.gs di Apps Script lalu buat Versi baru pada deployment.'
+                : `${shown.length} dari ${students.length} siswa.`;
+        }
+
+        function openEditor(s) {
+            editing = s ? Object.fromEntries(['baris', ...FIELDS].map(f => [f, s[f]])) : null;
+            FIELDS.forEach(f => $('f-' + f).value = s ? s[f] : '');
+            $('edit-title').textContent = s ? 'Ubah Data Siswa' : 'Tambah Siswa';
+            $('edit-error').textContent = '';
+            $('edit-dialog').showModal();
+        }
+
+        // Dipakai setelah simpan/hapus: nomor baris di Sheet bisa bergeser.
+        function replaceStudents(list) {
+            students = list;
+            previewRow = null;
+            selected.clear();
+            drivePhotos.clear();
+            const chosen = $('data-class').value;
+            fillClasses();
+            $('data-class').value = chosen;
+            if ($('data-class').selectedIndex < 0) $('data-class').value = '';
+            renderList();
+            $('home-status').textContent = `${students.length} siswa dimuat dari Sheet.`;
+        }
+
+        async function write(action, payload) {
+            setBusy(true);
+            $('btn-edit-save').disabled = true;
+            try {
+                const data = await api(action, payload);
+                replaceStudents(data.siswa);
+                return true;
+            } finally {
+                $('btn-edit-save').disabled = false;
+                setBusy(false);
+                renderTable();
+            }
+        }
+
+        async function saveStudent(event) {
+            event.preventDefault();
+            if (busy) return;
+            const data = Object.fromEntries(FIELDS.map(f => [f, $('f-' + f).value.trim()]));
+            $('edit-error').textContent = 'Menyimpan...';
+            try {
+                await write('simpan', { lama: editing, data });
+                $('edit-dialog').close();
+                toast('Tersimpan di Sheet.');
+                const saved = students.find(s => s.nisn === data.nisn);
+                if (saved) await showStudent(saved);
+            } catch (error) {
+                $('edit-error').textContent = error.message;
+            }
+        }
+
+        async function removeStudent(s) {
+            if (busy || !confirm(`Hapus ${s.nama} (${s.nisn}) dari Sheet? Baris ini akan dihapus.`)) return;
+            const lama = Object.fromEntries(['baris', ...FIELDS].map(f => [f, s[f]]));
+            try {
+                await write('hapus', { lama });
+                toast('Siswa dihapus dari Sheet.');
+                if ($('input-nis').value === s.nisn) {
+                    ['studentName', 'nis', 'ttl'].forEach(k => inputs[k].value = '');
+                    syncCard();
+                    await setPhoto('');
+                }
+            } catch (error) {
+                toast(error.message);
+            }
+        }
+
+        $('data-search').addEventListener('input', renderTable);
+        $('data-class').addEventListener('change', renderTable);
+        $('btn-add').addEventListener('click', () => openEditor(null));
+        $('btn-edit-cancel').addEventListener('click', () => $('edit-dialog').close());
+        $('edit-dialog').addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+        $('edit-form').addEventListener('submit', saveStudent);
+        $('btn-reload').addEventListener('click', () => {
+            if (connection) connect();
+            else location.hash = 'pengaturan';
+        });
+
+        /* ---------- Warna desain ---------- */
+        const THEME_STORE = 'kartuPelajar.warna';
+        // [nama, warna atas, warna pita, warna judul]
+        const THEMES = [
+            ['Toska', '#005f66', '#dc143c', '#e6ff00'],
+            ['Biru', '#0d47a1', '#c62828', '#ffe135'],
+            ['Merah', '#9b111e', '#1f2937', '#ffe135'],
+            ['Hijau', '#14632e', '#b45309', '#fff176'],
+            ['Ungu', '#4a237a', '#be185d', '#ffe135'],
+            ['Abu Tua', '#263238', '#0f766e', '#ffd54f']
+        ];
+        const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+        // amount < 0 menggelapkan, > 0 mencerahkan
+        const shade = (c, amount) => c.map(v => Math.round(amount < 0 ? v * (1 + amount) : v + (255 - v) * amount));
+        const css = (c, alpha = 1) => `rgba(${c.join(', ')}, ${alpha})`;
+        // Teks di atasnya berwarna putih, jadi warna yang terlalu terang digelapkan.
+        function readable(hex) {
+            let c = rgb(hex);
+            const light = ([r, g, b]) => [r, g, b].map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+                .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+            while (light(c) > .16) c = shade(c, -.08);
+            return c;
+        }
+
+        function applyTheme(main, accent, title, save = true) {
+            const m = readable(main);
+            const a = readable(accent);
+            const vars = {
+                h1: css(shade(m, -.35)), h2: css(m), h3: css(shade(m, .06)),
+                o1: css(shade(m, -.55), .65), o2: css(m, .15),
+                o3: css(shade(m, .12), .28), o4: css(shade(m, -.4), .6),
+                name: css(shade(m, -.2)), r1: css(shade(a, -.1)), r2: css(a), title
+            };
+            Object.entries(vars).forEach(([key, value]) => card.style.setProperty('--' + key, value));
+            $('color-main').value = main;
+            $('color-accent').value = accent;
+            document.querySelectorAll('#theme-list button').forEach(b => {
+                const active = b.dataset.key === [main, accent, title].join();
+                b.setAttribute('aria-pressed', active);
+                b.style.borderColor = active ? '#111827' : 'transparent';
+            });
+            if (save) {
+                try { localStorage.setItem(THEME_STORE, JSON.stringify([main, accent, title])); } catch (e) { /* diblokir */ }
+            }
+        }
+
+        THEMES.forEach(([name, main, accent, title]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.key = [main, accent, title].join();
+            b.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-50 border-2 text-xs font-semibold text-gray-700';
+            const dot = document.createElement('span');
+            dot.style.cssText = `width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg, ${main} 60%, ${accent} 60%)`;
+            b.append(dot, name);
+            b.addEventListener('click', () => applyTheme(main, accent, title));
+            $('theme-list').appendChild(b);
+        });
+        ['color-main', 'color-accent'].forEach(id => $(id).addEventListener('input', () =>
+            applyTheme($('color-main').value, $('color-accent').value, '#ffe135')));
+        let savedTheme = THEMES[0].slice(1);
+        try {
+            const stored = JSON.parse(localStorage.getItem(THEME_STORE));
+            if (Array.isArray(stored) && stored.length === 3 && stored.every(v => /^#[0-9a-f]{6}$/i.test(v))) savedTheme = stored;
+        } catch (e) { /* abaikan */ }
+        // Toska tanpa perubahan tetap memakai warna asli dari CSS.
+        if (savedTheme.join() !== THEMES[0].slice(1).join()) applyTheme(...savedTheme, false);
+        else document.querySelector('#theme-list button').style.borderColor = '#111827';
+
+        /* ---------- Menu ---------- */
+        const TITLES = { pengaturan: 'Pengaturan' };
+        function showPage(page) {
+            if (!['beranda', 'siswa', 'cetak', 'pengaturan'].includes(page)) page = 'beranda';
+            document.body.dataset.page = page;
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                if (b.dataset.go === page) b.setAttribute('aria-current', 'page');
+                else b.removeAttribute('aria-current');
+            });
+            if (TITLES[page]) $('panel-title').textContent = TITLES[page];
+            // Ukuran kartu hanya bisa dihitung saat halamannya tampil.
+            if (page === 'cetak') { syncCard(); adjustCardScale(); }
+            if (page === 'siswa') renderTable();
+            window.scrollTo(0, 0);
+        }
+        document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+            if (!busy) location.hash = b.dataset.go;
+        }));
+        window.addEventListener('hashchange', () => {
+            if (busy) { history.replaceState(null, '', '#' + document.body.dataset.page); return; }
+            showPage(location.hash.slice(1));
+        });
+        showPage(location.hash.slice(1));
+
+        /* ---------- Event ---------- */
+        const pageStyle = document.createElement('style');
+        pageStyle.id = 'page-style';
+        pageStyle.textContent = '@page { size: 85.6mm 53.98mm; margin: 0; }';
+        document.head.appendChild(pageStyle);
+
+        Object.values(inputs).forEach(input => input.addEventListener('input', syncCard));
+
+        $('upload-photo').addEventListener('change', async event => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            previewToken++;
+            try { await setPhoto(await readFile(file)); }
+            catch (error) { toast(error.message); }
+        });
+
+        $('upload-logo').addEventListener('change', async event => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try { await setLogo(await readFile(file)); }
+            catch (error) { toast(error.message); }
+        });
+
+        $('upload-photos').addEventListener('change', event => {
+            localPhotos.clear();
+            [...event.target.files].forEach(f => localPhotos.set(f.name.replace(/\.[^.]+$/, '').trim().toLowerCase(), f));
+            const matched = students.filter(s => localPhotos.has(s.nisn.toLowerCase())).length;
+            toast(students.length ? `${localPhotos.size} foto dipilih, ${matched} cocok dengan NISN.` : `${localPhotos.size} foto dipilih.`);
+        });
+
+        document.querySelectorAll('.bg-option-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                photoFrame.style.backgroundColor = button.dataset.bg;
+                document.querySelectorAll('.bg-option-btn').forEach(item => {
+                    item.classList.toggle('border-[#005f66]', item === button);
+                    item.classList.toggle('border-transparent', item !== button);
+                });
+            });
+        });
+
+        $('btn-reset').addEventListener('click', async () => {
+            previewToken++;
+            Object.values(inputs).forEach(input => input.value = '');
+            $('upload-photo').value = '';
+            $('upload-logo').value = '';
+            logoContainer.innerHTML = defaultLogo;
+            await setPhoto('');
+            document.querySelector('.bg-option-btn').click();
+            syncCard();
+            toast('Data kartu sudah dikosongkan.');
+        });
+
+        $('btn-connect').addEventListener('click', connect);
+        $('btn-forget').addEventListener('click', () => {
+            try { localStorage.removeItem(STORE); } catch (e) {}
+            location.reload();
+        });
+        $('preview-select').addEventListener('change', event => {
+            const student = students.find(s => String(s.baris) === event.target.value);
+            if (student && !busy) showStudent(student).then(w => { if (w) toast(`${student.nama}: ${w}`); });
+        });
+        $('input-search').addEventListener('input', renderList);
+        $('filter-class').addEventListener('change', () => {
+            renderList();
+            const first = $('filter-class').value && visibleStudents()[0];
+            if (first && !busy) showStudent(first);
+        });
+        $('chk-all').addEventListener('change', event => {
+            visibleStudents().forEach(s => event.target.checked ? selected.add(s.baris) : selected.delete(s.baris));
+            renderList();
+        });
+        document.querySelectorAll('.batch-btn').forEach(b => b.addEventListener('click', () => runBatch(b.dataset.batch)));
+        $('btn-cancel').addEventListener('click', () => { cancelled = true; });
+        $('btn-print').addEventListener('click', () => single('print'));
+        $('btn-download').addEventListener('click', () => single('download'));
+        ['btn-close-modal', 'btn-close-modal-2'].forEach(id =>
+            $(id).addEventListener('click', () => downloadModal.classList.replace('flex', 'hidden')));
+
+        window.addEventListener('resize', adjustCardScale);
+        window.addEventListener('load', async () => {
+            defaultPhoto = await fitImage(rawDefaultPhoto, 456, 608, 'cover').catch(() => rawDefaultPhoto);
+            await setPhoto('');
+            if (document.fonts?.ready) await document.fonts.ready;
+            syncCard();
+            adjustCardScale();
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORE));
+                if (saved?.url && saved?.key) {
+                    $('input-api').value = saved.url;
+                    $('input-key').value = saved.key;
+                    $('chk-remember').checked = true;
+                    connect();
+                }
+            } catch (e) { /* abaikan */ }
+        });
+    })();
+    </script>
+</body>
+</html>
